@@ -118,47 +118,6 @@
       gap: 12px;
     }
 
-    .step-card.error-highlight {
-      border-color: #DC2626;
-      background-color: #FEF2F2;
-    }
-
-    .required-badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 8px;
-      border-radius: 8px;
-      background-color: #FEE2E2;
-      border: 2px solid #DC2626;
-      color: #B91C1C;
-      font-size: 16px;
-      font-weight: 900;
-      line-height: 1.2;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .field-error-msg {
-      display: none;
-      font-size: 19px;
-      font-weight: 900;
-      color: #B91C1C;
-      background-color: #FEE2E2;
-      border: 2px solid #F87171;
-      border-radius: 10px;
-      padding: 8px 12px;
-      line-height: 1.3;
-    }
-
-    .field-error-msg.visible {
-      display: block;
-    }
-
-    .senior-input.input-error {
-      border-color: #DC2626;
-      background-color: #FEF2F2;
-    }
-
     .step-header {
       display: flex;
       align-items: center;
@@ -219,6 +178,13 @@
 
     .lock-btn:active {
       transform: scale(0.97);
+    }
+
+    .helper-hint {
+      font-size: 15px;
+      font-weight: 700;
+      color: #475569;
+      margin-top: -4px;
     }
 
     /* Oversized Senior Input Fields */
@@ -748,10 +714,10 @@
           <div class="step-title-group">
             <span class="step-badge">1</span>
             <label for="staffId" class="step-label">員工編號</label>
-            <span class="required-badge">* 必填</span>
           </div>
           <button type="button" id="lockStaffBtn" class="lock-btn" aria-pressed="false">🔓 鎖定編號</button>
         </div>
+        <div class="helper-hint">輸入一次後離開欄位即自動鎖定為預設編號（可隨時點右側解鎖更改）</div>
         <input
           type="tel"
           id="staffId"
@@ -759,11 +725,9 @@
           inputmode="numeric"
           pattern="[0-9]*"
           autocomplete="off"
-          placeholder="輸入員工編號（必填）"
+          placeholder="輸入員工編號（可留空）"
           class="senior-input"
-          required
         />
-        <div id="errStaffId" class="field-error-msg" role="alert">請輸入有效的數字員工編號</div>
       </section>
 
       <!-- STEP 2: 舊箱號 -->
@@ -772,7 +736,6 @@
           <div class="step-title-group">
             <span class="step-badge">2</span>
             <label for="boxNumber" class="step-label">舊箱號</label>
-            <span class="required-badge">* 必填</span>
           </div>
         </div>
         <input
@@ -783,11 +746,9 @@
           autocomplete="off"
           autocorrect="off"
           spellcheck="false"
-          placeholder="輸入或掃描舊箱號（必填）"
+          placeholder="輸入或掃描舊箱號（可留空）"
           class="senior-input uppercase-input"
-          required
         />
-        <div id="errBoxNumber" class="field-error-msg" role="alert">請輸入或掃描舊箱號</div>
         <button type="button" id="scanBoxBtn" class="scan-action-btn">📷 掃描舊箱條碼</button>
       </section>
 
@@ -797,7 +758,6 @@
           <div class="step-title-group">
             <span class="step-badge">3</span>
             <span class="step-label">包裝類型</span>
-            <span class="required-badge">* 必填</span>
           </div>
         </div>
 
@@ -805,10 +765,9 @@
           <button type="button" id="btnTypeBox" class="unit-btn active-box" data-type="box" aria-pressed="true">單箱</button>
           <button type="button" id="btnTypePallet" class="unit-btn" data-type="pallet" aria-pressed="false">卡板</button>
         </div>
-        <div id="errUnitType" class="field-error-msg" role="alert">請選擇包裝類型（單箱或卡板）</div>
 
         <div id="palletQtyContainer" class="pallet-qty-box">
-          <label for="palletQty" class="sub-label">卡板總箱數 * 必填</label>
+          <label for="palletQty" class="sub-label">卡板總箱數（可留空，預設 1 箱）</label>
           <div class="stepper-row">
             <button type="button" id="qtyMinusBtn" class="stepper-btn" aria-label="減少箱數">－</button>
             <input
@@ -819,12 +778,11 @@
               pattern="[0-9]*"
               min="1"
               autocomplete="off"
-              placeholder="總箱數（必填）"
+              placeholder="總箱數（預設 1）"
               class="senior-input stepper-input"
             />
             <button type="button" id="qtyPlusBtn" class="stepper-btn" aria-label="增加箱數">＋</button>
           </div>
-          <div id="errPalletQty" class="field-error-msg" role="alert">卡板必須輸入大於 0 的總箱數</div>
         </div>
       </section>
 
@@ -834,7 +792,6 @@
           <div class="step-title-group">
             <span class="step-badge">4</span>
             <label for="rfidTag" class="step-label">新 RFID 標籤</label>
-            <span class="required-badge">* 必填</span>
           </div>
         </div>
         <input
@@ -845,11 +802,9 @@
           autocomplete="off"
           autocorrect="off"
           spellcheck="false"
-          placeholder="掃描或輸入新 RFID 標籤（必填）"
+          placeholder="掃描或輸入新 RFID 標籤（可留空）"
           class="senior-input uppercase-input"
-          required
         />
-        <div id="errRfidTag" class="field-error-msg" role="alert">請輸入或掃描新 RFID 標籤</div>
         <button type="button" id="scanRfidBtn" class="scan-action-btn primary-rfid">📷 掃描新 RFID 標籤</button>
       </section>
 
@@ -859,7 +814,6 @@
           <div class="step-title-group">
             <span class="step-badge">5</span>
             <label for="storageLocation" class="step-label">存放位置</label>
-            <span class="required-badge">* 必填</span>
           </div>
         </div>
         <input
@@ -870,11 +824,9 @@
           autocomplete="off"
           autocorrect="off"
           spellcheck="false"
-          placeholder="輸入存放位置（必填）"
+          placeholder="輸入存放位置（可留空）"
           class="senior-input uppercase-input"
-          required
         />
-        <div id="errStorageLocation" class="field-error-msg" role="alert">請輸入存放位置</div>
       </section>
 
     </form>
@@ -956,19 +908,6 @@
       const scanRfidBtn = document.getElementById('scanRfidBtn');
       const storageLocationInput = document.getElementById('storageLocation');
       const todayBoxCountEl = document.getElementById('todayBoxCount');
-
-      const cardStep1 = document.getElementById('cardStep1');
-      const cardStep2 = document.getElementById('cardStep2');
-      const cardStep3 = document.getElementById('cardStep3');
-      const cardStep4 = document.getElementById('cardStep4');
-      const cardStep5 = document.getElementById('cardStep5');
-
-      const errStaffId = document.getElementById('errStaffId');
-      const errBoxNumber = document.getElementById('errBoxNumber');
-      const errUnitType = document.getElementById('errUnitType');
-      const errPalletQty = document.getElementById('errPalletQty');
-      const errRfidTag = document.getElementById('errRfidTag');
-      const errStorageLocation = document.getElementById('errStorageLocation');
 
       const scannerModal = document.getElementById('scannerModal');
       const qrReaderEl = document.getElementById('qrReader');
@@ -1059,38 +998,6 @@
         }, durationMs);
       }
 
-      function clearErrors() {
-        [cardStep1, cardStep2, cardStep3, cardStep4, cardStep5].forEach(card => {
-          card.classList.remove('error-highlight');
-        });
-        [staffIdInput, boxNumberInput, palletQtyInput, rfidTagInput, storageLocationInput].forEach(input => {
-          input.classList.remove('input-error');
-        });
-        [errStaffId, errBoxNumber, errUnitType, errPalletQty, errRfidTag, errStorageLocation].forEach(el => {
-          el.classList.remove('visible');
-        });
-      }
-
-      function showFieldError(cardEl, inputEl, errorEl, message) {
-        if (cardEl) cardEl.classList.add('error-highlight');
-        if (inputEl) inputEl.classList.add('input-error');
-        if (errorEl) {
-          errorEl.textContent = message;
-          errorEl.classList.add('visible');
-        }
-        triggerFeedback('error');
-        showOverlay(message, '', false);
-        if (inputEl && typeof inputEl.focus === 'function') {
-          inputEl.focus();
-        }
-      }
-
-      function clearSingleFieldError(cardEl, inputEl, errorEl) {
-        if (cardEl) cardEl.classList.remove('error-highlight');
-        if (inputEl) inputEl.classList.remove('input-error');
-        if (errorEl) errorEl.classList.remove('visible');
-      }
-
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -1103,8 +1010,8 @@
           }
 
           const lockedStaff = localStorage.getItem(STAFF_LOCK_KEY);
-          if (lockedStaff && /^[0-9]+$/.test(lockedStaff)) {
-            staffIdInput.value = lockedStaff;
+          if (lockedStaff && lockedStaff.trim().length > 0) {
+            staffIdInput.value = lockedStaff.trim();
             applyStaffLock(true);
           }
         } catch (e) {
@@ -1121,12 +1028,17 @@
 
       function applyStaffLock(lock) {
         isStaffLocked = lock;
+        const val = staffIdInput.value.trim();
         if (lock) {
           staffIdInput.readOnly = true;
           lockStaffBtn.classList.add('locked');
           lockStaffBtn.setAttribute('aria-pressed', 'true');
           lockStaffBtn.textContent = '🔒 已鎖定';
-          localStorage.setItem(STAFF_LOCK_KEY, staffIdInput.value.trim());
+          if (val) {
+            localStorage.setItem(STAFF_LOCK_KEY, val);
+          } else {
+            localStorage.removeItem(STAFF_LOCK_KEY);
+          }
         } else {
           staffIdInput.readOnly = false;
           lockStaffBtn.classList.remove('locked');
@@ -1137,61 +1049,53 @@
       }
 
       lockStaffBtn.addEventListener('click', function () {
-        const val = staffIdInput.value.trim();
-        if (!isStaffLocked && (!val || !/^[0-9]+$/.test(val))) {
-          showFieldError(cardStep1, staffIdInput, errStaffId, '請輸入有效的數字員工編號');
-          return;
-        }
-        clearSingleFieldError(cardStep1, staffIdInput, errStaffId);
         applyStaffLock(!isStaffLocked);
         triggerFeedback('tap');
       });
 
+      // 輸入 Staff ID 後離開欄位（blur）或按 Enter，自動設為預設鎖定
+      function autoLockStaffOnDone() {
+        const val = staffIdInput.value.trim();
+        if (val && !isStaffLocked) {
+          applyStaffLock(true);
+        } else if (isStaffLocked) {
+          if (val) {
+            localStorage.setItem(STAFF_LOCK_KEY, val);
+          } else {
+            localStorage.removeItem(STAFF_LOCK_KEY);
+          }
+        }
+      }
+
+      staffIdInput.addEventListener('blur', autoLockStaffOnDone);
+      staffIdInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          autoLockStaffOnDone();
+          this.blur();
+        }
+      });
+
       staffIdInput.addEventListener('input', function () {
-        this.value = this.value.replace(/[^0-9]/g, '');
-        if (this.value.trim().length > 0) {
-          clearSingleFieldError(cardStep1, staffIdInput, errStaffId);
-        }
         if (isStaffLocked) {
-          localStorage.setItem(STAFF_LOCK_KEY, this.value);
-        }
-      });
-
-      boxNumberInput.addEventListener('input', function () {
-        if (this.value.trim().length > 0) {
-          clearSingleFieldError(cardStep2, boxNumberInput, errBoxNumber);
-        }
-      });
-
-      rfidTagInput.addEventListener('input', function () {
-        if (this.value.trim().length > 0) {
-          clearSingleFieldError(cardStep4, rfidTagInput, errRfidTag);
-        }
-      });
-
-      storageLocationInput.addEventListener('input', function () {
-        if (this.value.trim().length > 0) {
-          clearSingleFieldError(cardStep5, storageLocationInput, errStorageLocation);
+          const val = this.value.trim();
+          if (val) {
+            localStorage.setItem(STAFF_LOCK_KEY, val);
+          } else {
+            localStorage.removeItem(STAFF_LOCK_KEY);
+          }
         }
       });
 
       function setUnitType(type) {
-        if (type !== 'box' && type !== 'pallet') {
-          showFieldError(cardStep3, null, errUnitType, '請選擇包裝類型（單箱或卡板）');
-          return;
-        }
+        selectedUnitType = type === 'pallet' ? 'pallet' : 'box';
 
-        selectedUnitType = type;
-        clearSingleFieldError(cardStep3, null, errUnitType);
-        clearSingleFieldError(null, palletQtyInput, errPalletQty);
-
-        if (type === 'pallet') {
+        if (selectedUnitType === 'pallet') {
           btnTypeBox.className = 'unit-btn';
           btnTypeBox.setAttribute('aria-pressed', 'false');
           btnTypePallet.className = 'unit-btn active-pallet';
           btnTypePallet.setAttribute('aria-pressed', 'true');
           palletQtyContainer.classList.add('visible');
-          palletQtyInput.required = true;
           if (!palletQtyInput.value) {
             palletQtyInput.value = '1';
           }
@@ -1201,7 +1105,6 @@
           btnTypePallet.className = 'unit-btn';
           btnTypePallet.setAttribute('aria-pressed', 'false');
           palletQtyContainer.classList.remove('visible');
-          palletQtyInput.required = false;
           palletQtyInput.value = '';
         }
         triggerFeedback('tap');
@@ -1212,23 +1115,17 @@
 
       palletQtyInput.addEventListener('input', function () {
         this.value = this.value.replace(/[^0-9]/g, '');
-        const n = parseInt(this.value, 10);
-        if (!isNaN(n) && n >= 1) {
-          clearSingleFieldError(cardStep3, palletQtyInput, errPalletQty);
-        }
       });
 
       qtyMinusBtn.addEventListener('click', function () {
         const current = parseInt(palletQtyInput.value, 10) || 1;
         palletQtyInput.value = Math.max(1, current - 1);
-        clearSingleFieldError(cardStep3, palletQtyInput, errPalletQty);
         triggerFeedback('tap');
       });
 
       qtyPlusBtn.addEventListener('click', function () {
         const current = parseInt(palletQtyInput.value, 10) || 0;
         palletQtyInput.value = Math.max(1, current + 1);
-        clearSingleFieldError(cardStep3, palletQtyInput, errPalletQty);
         triggerFeedback('tap');
       });
 
@@ -1248,7 +1145,6 @@
 
       async function openScanner(targetInputEl) {
         activeScanTarget = targetInputEl;
-        clearErrors();
         qrReaderEl.innerHTML = '';
         scannerModal.classList.add('open');
         triggerFeedback('tap');
@@ -1283,11 +1179,6 @@
               const cleaned = String(decodedText || '').trim().toUpperCase();
               if (cleaned && activeScanTarget) {
                 activeScanTarget.value = cleaned;
-                if (activeScanTarget === boxNumberInput) {
-                  clearSingleFieldError(cardStep2, boxNumberInput, errBoxNumber);
-                } else if (activeScanTarget === rfidTagInput) {
-                  clearSingleFieldError(cardStep4, rfidTagInput, errRfidTag);
-                }
                 triggerFeedback('scan');
                 closeScanner();
               }
@@ -1308,52 +1199,21 @@
 
       form.addEventListener('submit', function (e) {
         e.preventDefault();
-        clearErrors();
 
         const staffId = staffIdInput.value.trim();
         const boxNumber = boxNumberInput.value.trim().toUpperCase();
         const rfidTag = rfidTagInput.value.trim().toUpperCase();
         const storageLocation = storageLocationInput.value.trim().toUpperCase();
 
-        if (!staffId || !/^[0-9]+$/.test(staffId)) {
-          showFieldError(cardStep1, staffIdInput, errStaffId, '請輸入有效的數字員工編號');
-          return;
-        }
-
-        if (!boxNumber) {
-          showFieldError(cardStep2, boxNumberInput, errBoxNumber, '請輸入或掃描舊箱號');
-          return;
-        }
-
-        if (selectedUnitType !== 'box' && selectedUnitType !== 'pallet') {
-          showFieldError(cardStep3, null, errUnitType, '請選擇包裝類型（單箱或卡板）');
-          return;
+        // 若有輸入 staffId 且尚未鎖定，提交時自動設為預設鎖定
+        if (staffId && !isStaffLocked) {
+          applyStaffLock(true);
         }
 
         let boxQty = 1;
         if (selectedUnitType === 'pallet') {
-          const rawQty = palletQtyInput.value.trim();
-          const parsedQty = parseInt(rawQty, 10);
-          if (!rawQty || !/^[0-9]+$/.test(rawQty) || isNaN(parsedQty) || parsedQty < 1) {
-            palletQtyContainer.classList.add('visible');
-            showFieldError(cardStep3, palletQtyInput, errPalletQty, '卡板必須輸入大於 0 的總箱數');
-            return;
-          }
-          boxQty = parsedQty;
-        }
-
-        if (!rfidTag) {
-          showFieldError(cardStep4, rfidTagInput, errRfidTag, '請輸入或掃描新 RFID 標籤');
-          return;
-        }
-
-        if (!storageLocation) {
-          showFieldError(cardStep5, storageLocationInput, errStorageLocation, '請輸入存放位置');
-          return;
-        }
-
-        if (isStaffLocked) {
-          localStorage.setItem(STAFF_LOCK_KEY, staffId);
+          const parsedQty = parseInt(palletQtyInput.value.trim(), 10);
+          boxQty = (!isNaN(parsedQty) && parsedQty >= 1) ? parsedQty : 1;
         }
 
         const now = new Date();
@@ -1368,12 +1228,12 @@
           id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
           timestamp: `${yyyy}-${mm}-${dd} ${hh}:${min}:${sec}`,
           timeShort: `${hh}:${min}`,
-          staffId: staffId,
-          boxNumber: boxNumber,
+          staffId: staffId || '—',
+          boxNumber: boxNumber || '—',
           unitType: selectedUnitType,
           boxQty: boxQty,
-          rfidTag: rfidTag,
-          storageLocation: storageLocation
+          rfidTag: rfidTag || '—',
+          storageLocation: storageLocation || '—'
         };
 
         records.unshift(newRecord);
@@ -1381,8 +1241,9 @@
         updateCounter();
 
         triggerFeedback('success');
-        showOverlay('入庫成功', `${boxNumber} ➔ ${rfidTag}`, true, 1300);
+        showOverlay('入庫成功', `${newRecord.boxNumber} ➔ ${newRecord.rfidTag}`, true, 1300);
 
+        // 保留已鎖定的員工編號，其餘欄位清空
         if (!isStaffLocked) {
           staffIdInput.value = '';
         }
