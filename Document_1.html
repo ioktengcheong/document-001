@@ -461,11 +461,11 @@
 
     .reticle-guide {
       position: absolute;
-      left: 5%;
-      right: 5%;
+      left: 4%;
+      right: 4%;
       top: 50%;
       transform: translateY(-50%);
-      height: 34%;
+      height: 36%;
       border: 3px dashed #34D399;
       border-radius: 12px;
       pointer-events: none;
@@ -892,7 +892,7 @@
     <div class="scanner-viewport-wrap">
       <video id="nativeVideo" playsinline autoplay muted style="display:none;"></video>
       <div id="qrReader" style="display:none;"></div>
-      <div class="reticle-guide" aria-hidden="true"></div>
+      <div id="reticleGuide" class="reticle-guide" aria-hidden="true"></div>
     </div>
     <div class="scanner-bottom">
       <button type="button" id="torchCameraBtn" class="torch-camera-btn" aria-pressed="false">🔦 補光燈</button>
@@ -970,6 +970,7 @@
       const scannerEngineLabel = document.getElementById('scannerEngineLabel');
       const nativeVideo = document.getElementById('nativeVideo');
       const qrReaderEl = document.getElementById('qrReader');
+      const reticleGuide = document.getElementById('reticleGuide');
       const torchCameraBtn = document.getElementById('torchCameraBtn');
       const closeCameraBtn = document.getElementById('closeCameraBtn');
 
@@ -1309,6 +1310,7 @@
 
         nativeVideo.srcObject = nativeStream;
         nativeVideo.style.display = 'block';
+        reticleGuide.style.display = 'block';
         qrReaderEl.style.display = 'none';
         scannerEngineLabel.textContent = '硬體加速掃描中 · 橫向對準長條碼';
 
@@ -1336,9 +1338,10 @@
 
       async function startHtml5QrcodeFallback() {
         nativeVideo.style.display = 'none';
+        reticleGuide.style.display = 'none'; // html5-qrcode 會自帶掃描框，避免重疊遮擋
         qrReaderEl.style.display = 'block';
         qrReaderEl.innerHTML = '';
-        scannerEngineLabel.textContent = '寬幅條碼引擎 · 橫向對準綠框';
+        scannerEngineLabel.textContent = '寬幅條碼引擎 · 橫向對準框線';
 
         if (typeof Html5Qrcode === 'undefined') {
           qrReaderEl.innerHTML = '<div class="scanner-error-box">相機元件載入失敗，請手動輸入</div>';
@@ -1359,12 +1362,9 @@
           verbose: false
         });
 
+        // 修正：第一個參數必須只包含 facingMode 單一屬性，解析度需放在 config 的 videoConstraints 中
         await html5QrScanner.start(
-          {
-            facingMode: 'environment',
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          },
+          { facingMode: 'environment' },
           {
             fps: 18,
             qrbox: (viewfinderWidth, viewfinderHeight) => {
@@ -1372,8 +1372,10 @@
               const h = Math.max(110, Math.floor(viewfinderHeight * 0.42));
               return { width: w, height: h };
             },
-            experimentalFeatures: {
-              useBarCodeDetectorIfSupported: true
+            videoConstraints: {
+              facingMode: 'environment',
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
             }
           },
           (decodedText) => handleDecodedValue(decodedText),
@@ -1393,7 +1395,6 @@
           const usedNative = await tryNativeBarcodeDetector();
           if (usedNative) return;
         } catch (e) {
-          // Clean up partial native stream before fallback
           if (nativeStream) {
             try { nativeStream.getTracks().forEach(t => t.stop()); } catch (err) {}
             nativeStream = null;
@@ -1404,6 +1405,7 @@
         try {
           await startHtml5QrcodeFallback();
         } catch (err) {
+          reticleGuide.style.display = 'none';
           qrReaderEl.style.display = 'block';
           qrReaderEl.innerHTML = '<div class="scanner-error-box">無法啟動相機，請檢查權限或手動輸入</div>';
         }
