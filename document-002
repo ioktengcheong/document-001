@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>GEG 檔案入庫系統</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      overflow-x: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      background-color: #E2E8F0;
+      color: #0F172A;
+    }
+
+    /* Top Sticky Header */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      width: 100%;
+      background-color: #0F172A;
+      color: #FFFFFF;
+      border-bottom: 4px solid #2563EB;
+      padding: 10px 12px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+    }
+
+    .top-bar-inner {
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .app-title {
+      font-size: 22px;
+      font-weight: 900;
+      margin: 0;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .counter-pill {
+      background-color: #064E3B;
+      border: 2px solid #34D399;
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 16px;
+      font-weight: 900;
+      color: #FFFFFF;
+      white-space: nowrap;
+    }
+
+    .counter-pill span {
+      font-variant-numeric: tabular-nums;
+      color: #6EE7B7;
+      font-size: 18px;
+    }
+
+    .history-btn {
+      height: 42px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 2px solid #60A5FA;
+      background-color: #1E3A8A;
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .history-btn:active {
+      transform: scale(0.97);
+      background-color: #1D4ED8;
+    }
+
+    /* Main Content Area */
+    .main-container {
+      max-width: 480px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 14px 12px calc(114px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Step Card */
+    .step-card {
+      width: 100%;
+      background-color: #FFFFFF;
+      border: 3px solid #CBD5E1;
+      border-radius: 18px;
+      padding: 16px 14px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .step-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .step-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background-color: #0F172A;
+      color: #FFFFFF;
+      font-size: 20px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-label {
+      font-size: 23px;
+      font-weight: 900;
+      color: #0F172A;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    /* Lock Staff ID Button */
+    .lock-btn {
+      height: 46px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 2px solid #64748B;
+      background-color: #F1F5F9;
+      color: #0F172A;
+      font-size: 17px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .lock-btn.locked {
+      border-color: #047857;
+      background-color: #059669;
+      color: #FFFFFF;
+    }
+
+    .lock-btn:active {
+      transform: scale(0.97);
+    }
+
+    .helper-hint {
+      font-size: 15px;
+      font-weight: 700;
+      color: #475569;
+      margin-top: -4px;
+    }
+
+    /* Oversized Senior Input Fields */
+    .senior-input {
+      width: 100%;
+      height: 68px;
+      padding: 0 14px;
+      border-radius: 14px;
+      border: 3px solid #64748B;
+      background-color: #FFFFFF;
+      font-size: 25px;
+      font-weight: 900;
+      color: #0F172A;
+      letter-spacing: 0.02em;
+    }
+
+    .senior-input.uppercase-input {
+      text-transform: uppercase;
+    }
+
+    .senior-input::placeholder {
+      font-size: 20px;
+      font-weight: 700;
+      color: #94A3B8;
+      text-transform: none;
+    }
+
+    .senior-input:focus {
+      outline: none;
+      border-color: #1D4ED8;
+      background-color: #EFF6FF;
+      box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.25);
+    }
+
+    .senior-input[readonly] {
+      background-color: #ECFDF5;
+      border-color: #059669;
+      color: #064E3B;
+    }
+
+    /* Camera Scan Buttons */
+    .scan-action-btn {
+      width: 100%;
+      height: 66px;
+      border-radius: 14px;
+      border: 3px solid #0F172A;
+      background-color: #1E293B;
+      color: #FFFFFF;
+      font-size: 22px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.18);
+    }
+
+    .scan-action-btn.primary-rfid {
+      height: 72px;
+      border-color: #1E3A8A;
+      background-color: #1D4ED8;
+      font-size: 23px;
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.3);
+    }
+
+    .scan-action-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Package Type Toggle Grid */
+    .unit-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .unit-btn {
+      height: 70px;
+      border-radius: 14px;
+      border: 3px solid #94A3B8;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      font-size: 24px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .unit-btn.active-box {
+      border-color: #1E40AF;
+      background-color: #1D4ED8;
+      color: #FFFFFF;
+      box-shadow: 0 4px 10px rgba(29, 78, 216, 0.3);
+    }
+
+    .unit-btn.active-pallet {
+      border-color: #B45309;
+      background-color: #D97706;
+      color: #FFFFFF;
+      box-shadow: 0 4px 10px rgba(217, 119, 6, 0.3);
+    }
+
+    /* Conditional Pallet Quantity Drawer */
+    .pallet-qty-box {
+      display: none;
+      background-color: #FFFBEB;
+      border: 3px solid #F59E0B;
+      border-radius: 14px;
+      padding: 14px;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pallet-qty-box.visible {
+      display: flex;
+      animation: fadeSlideDown 0.2s ease-out;
+    }
+
+    @keyframes fadeSlideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .sub-label {
+      font-size: 22px;
+      font-weight: 900;
+      color: #78350F;
+      white-space: nowrap;
+    }
+
+    .stepper-row {
+      display: grid;
+      grid-template-columns: 68px 1fr 68px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .stepper-btn {
+      height: 68px;
+      border-radius: 14px;
+      border: 3px solid #B45309;
+      background-color: #FEF3C7;
+      color: #78350F;
+      font-size: 32px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .stepper-btn:active {
+      transform: scale(0.95);
+      background-color: #FDE68A;
+    }
+
+    .stepper-input {
+      text-align: center;
+      padding: 0 6px;
+    }
+
+    /* Fixed Bottom Bar */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background-color: rgba(255, 255, 255, 0.96);
+      border-top: 3px solid #CBD5E1;
+      padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+      box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.12);
+    }
+
+    .bottom-bar-inner {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .submit-btn {
+      width: 100%;
+      height: 72px;
+      border-radius: 16px;
+      border: 3px solid #064E3B;
+      background-color: #047857;
+      color: #FFFFFF;
+      font-size: 27px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 6px 14px rgba(4, 120, 87, 0.35);
+    }
+
+    .submit-btn:active {
+      transform: scale(0.98);
+      background-color: #065F46;
+    }
+
+    /* Fullscreen Camera Scanner Modal */
+    .scanner-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background-color: #020617;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px 14px calc(18px + env(safe-area-inset-bottom));
+    }
+
+    .scanner-modal.open {
+      display: flex;
+    }
+
+    .scanner-top {
+      max-width: 480px;
+      width: 100%;
+      margin: 0 auto;
+      text-align: center;
+      padding-top: 6px;
+    }
+
+    .scanner-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 900;
+      color: #FFFFFF;
+      white-space: nowrap;
+    }
+
+    .scanner-sub {
+      margin-top: 4px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #7DD3FC;
+    }
+
+    .scanner-viewport-wrap {
+      position: relative;
+      max-width: 480px;
+      width: 100%;
+      margin: auto;
+      border: 4px solid #38BDF8;
+      border-radius: 20px;
+      overflow: hidden;
+      background-color: #0F172A;
+      min-height: 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #qrReader, #nativeVideo {
+      width: 100%;
+      max-height: 58vh;
+      object-fit: cover;
+      display: block;
+    }
+
+    .reticle-guide {
+      position: absolute;
+      left: 4%;
+      right: 4%;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 36%;
+      border: 3px dashed #34D399;
+      border-radius: 12px;
+      pointer-events: none;
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.35);
+    }
+
+    .scanner-error-box {
+      padding: 24px 16px;
+      text-align: center;
+      color: #FCD34D;
+      font-size: 21px;
+      font-weight: 900;
+    }
+
+    .scanner-bottom {
+      max-width: 480px;
+      width: 100%;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 10px;
+    }
+
+    .torch-camera-btn {
+      height: 74px;
+      border-radius: 16px;
+      border: 3px solid #FDE047;
+      background-color: #334155;
+      color: #FEF08A;
+      font-size: 22px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .torch-camera-btn.on {
+      background-color: #CA8A04;
+      color: #FFFFFF;
+    }
+
+    .close-camera-btn {
+      width: 100%;
+      height: 74px;
+      border-radius: 16px;
+      border: 3px solid #FCA5A5;
+      background-color: #DC2626;
+      color: #FFFFFF;
+      font-size: 24px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .close-camera-btn:active {
+      transform: scale(0.98);
+      background-color: #B91C1C;
+    }
+
+    /* Fullscreen Feedback Overlay */
+    .feedback-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background-color: rgba(15, 23, 42, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      pointer-events: none;
+    }
+
+    .feedback-overlay.show {
+      display: flex;
+    }
+
+    .feedback-card {
+      width: 100%;
+      max-width: 380px;
+      border-radius: 24px;
+      padding: 32px 20px;
+      text-align: center;
+      border: 4px solid #6EE7B7;
+      background-color: #047857;
+      color: #FFFFFF;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .feedback-card.error {
+      border-color: #FCD34D;
+      background-color: #B91C1C;
+    }
+
+    .feedback-icon {
+      font-size: 64px;
+      line-height: 1;
+      margin-bottom: 12px;
+    }
+
+    .feedback-title {
+      font-size: 32px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .feedback-detail {
+      margin-top: 10px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #ECFDF5;
+      word-break: break-all;
+    }
+
+    /* Modal for Today's Records & CSV Export */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: rgba(15, 23, 42, 0.85);
+      display: none;
+      flex-direction: column;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 480px;
+      height: 100%;
+      margin: 0 auto;
+      background-color: #F1F5F9;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      background-color: #0F172A;
+      color: #FFFFFF;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 3px solid #2563EB;
+      white-space: nowrap;
+    }
+
+    .modal-title {
+      font-size: 22px;
+      font-weight: 900;
+      margin: 0;
+    }
+
+    .close-modal-btn {
+      height: 48px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 2px solid #94A3B8;
+      background-color: #334155;
+      color: #FFFFFF;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .modal-toolbar {
+      padding: 12px 14px;
+      background-color: #FFFFFF;
+      border-bottom: 2px solid #CBD5E1;
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 10px;
+    }
+
+    .export-btn {
+      height: 58px;
+      border-radius: 14px;
+      border: none;
+      background-color: #1D4ED8;
+      color: #FFFFFF;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .clear-all-btn {
+      height: 58px;
+      border-radius: 14px;
+      border: 2px solid #DC2626;
+      background-color: #FEE2E2;
+      color: #991B1B;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .record-card {
+      background-color: #FFFFFF;
+      border: 3px solid #CBD5E1;
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .record-row-main {
+      font-size: 22px;
+      font-weight: 900;
+      color: #0F172A;
+      word-break: break-all;
+    }
+
+    .record-rfid {
+      color: #1D4ED8;
+    }
+
+    .record-row-sub {
+      font-size: 20px;
+      font-weight: 900;
+      color: #047857;
+    }
+
+    .record-row-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 17px;
+      font-weight: 800;
+      color: #475569;
+      border-top: 2px solid #E2E8F0;
+      padding-top: 8px;
+    }
+
+    .item-del-btn {
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 2px solid #FCA5A5;
+      background-color: #FEF2F2;
+      color: #B91C1C;
+      font-size: 17px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 16px;
+      font-size: 22px;
+      font-weight: 900;
+      color: #64748B;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP STICKY HEADER -->
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <h1 class="app-title">檔案入庫</h1>
+      <div class="top-actions">
+        <div class="counter-pill">今日: <span id="todayBoxCount">0</span> 箱</div>
+        <button type="button" id="openHistoryBtn" class="history-btn">紀錄 / 匯出</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN 5-STEP FORM -->
+  <main class="main-container">
+    <form id="inboundForm" style="display: flex; flex-direction: column; gap: 14px;">
+
+      <!-- STEP 1: 員工編號 -->
+      <section id="cardStep1" class="step-card">
+        <div class="step-header">
+          <div class="step-title-group">
+            <span class="step-badge">1</span>
+            <label for="staffId" class="step-label">員工編號</label>
+          </div>
+          <button type="button" id="lockStaffBtn" class="lock-btn" aria-pressed="false">🔓 鎖定編號</button>
+        </div>
+        <div class="helper-hint">輸入一次後離開欄位即自動鎖定為預設編號（可隨時點右側解鎖更改）</div>
+        <input
+          type="tel"
+          id="staffId"
+          name="staffId"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          autocomplete="off"
+          required
+          placeholder="輸入員工編號（必填）"
+          class="senior-input"
+        />
+      </section>
+
+      <!-- STEP 2: 舊箱號 -->
+      <section id="cardStep2" class="step-card">
+        <div class="step-header">
+          <div class="step-title-group">
+            <span class="step-badge">2</span>
+            <label for="boxNumber" class="step-label">舊箱號</label>
+          </div>
+        </div>
+        <input
+          type="text"
+          id="boxNumber"
+          name="boxNumber"
+          autocapitalize="characters"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          required
+          placeholder="輸入或掃描舊箱號（必填）"
+          class="senior-input uppercase-input"
+        />
+        <button type="button" id="scanBoxBtn" class="scan-action-btn">📷 掃描舊箱條碼</button>
+      </section>
+
+      <!-- STEP 3: 包裝類型 -->
+      <section id="cardStep3" class="step-card">
+        <div class="step-header">
+          <div class="step-title-group">
+            <span class="step-badge">3</span>
+            <span class="step-label">包裝類型</span>
+          </div>
+        </div>
+
+        <div class="unit-grid" role="radiogroup" aria-label="包裝類型">
+          <button type="button" id="btnTypeBox" class="unit-btn active-box" data-type="box" aria-pressed="true">單箱</button>
+          <button type="button" id="btnTypePallet" class="unit-btn" data-type="pallet" aria-pressed="false">卡板</button>
+        </div>
+
+        <div id="palletQtyContainer" class="pallet-qty-box">
+          <label for="palletQty" class="sub-label">卡板總箱數（必填）</label>
+          <div class="stepper-row">
+            <button type="button" id="qtyMinusBtn" class="stepper-btn" aria-label="減少箱數">－</button>
+            <input
+              type="tel"
+              id="palletQty"
+              name="palletQty"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              min="1"
+              autocomplete="off"
+              placeholder="總箱數（必填）"
+              class="senior-input stepper-input"
+            />
+            <button type="button" id="qtyPlusBtn" class="stepper-btn" aria-label="增加箱數">＋</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 4: 新 RFID 標籤 -->
+      <section id="cardStep4" class="step-card">
+        <div class="step-header">
+          <div class="step-title-group">
+            <span class="step-badge">4</span>
+            <label for="rfidTag" class="step-label">新 RFID 標籤</label>
+          </div>
+        </div>
+        <input
+          type="text"
+          id="rfidTag"
+          name="rfidTag"
+          autocapitalize="characters"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          required
+          placeholder="掃描或輸入新 RFID 標籤（必填）"
+          class="senior-input uppercase-input"
+        />
+        <button type="button" id="scanRfidBtn" class="scan-action-btn primary-rfid">📷 掃描新 RFID 標籤</button>
+      </section>
+
+      <!-- STEP 5: 存放位置 -->
+      <section id="cardStep5" class="step-card">
+        <div class="step-header">
+          <div class="step-title-group">
+            <span class="step-badge">5</span>
+            <label for="storageLocation" class="step-label">存放位置</label>
+          </div>
+        </div>
+        <input
+          type="text"
+          id="storageLocation"
+          name="storageLocation"
+          autocapitalize="characters"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          required
+          placeholder="輸入存放位置（必填）"
+          class="senior-input uppercase-input"
+        />
+      </section>
+
+    </form>
+  </main>
+
+  <!-- FIXED BOTTOM SUBMIT BAR -->
+  <div class="bottom-bar">
+    <div class="bottom-bar-inner">
+      <button type="submit" form="inboundForm" class="submit-btn">✅ 確認入庫</button>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN CAMERA SCANNER MODAL -->
+  <div id="scannerModal" class="scanner-modal" role="dialog" aria-modal="true" aria-labelledby="scannerTitle">
+    <div class="scanner-top">
+      <h2 id="scannerTitle" class="scanner-title">對準長條碼或二維碼</h2>
+      <div id="scannerEngineLabel" class="scanner-sub">橫向對準綠框，保持約 15–25cm 避開反光</div>
+    </div>
+    <div class="scanner-viewport-wrap">
+      <video id="nativeVideo" playsinline autoplay muted style="display:none;"></video>
+      <div id="qrReader" style="display:none;"></div>
+      <div id="reticleGuide" class="reticle-guide" aria-hidden="true"></div>
+    </div>
+    <div class="scanner-bottom">
+      <button type="button" id="torchCameraBtn" class="torch-camera-btn" aria-pressed="false">🔦 補光燈</button>
+      <button type="button" id="closeCameraBtn" class="close-camera-btn">✕ 關閉相機</button>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN FEEDBACK OVERLAY -->
+  <div id="feedbackOverlay" class="feedback-overlay" aria-live="assertive">
+    <div id="feedbackCard" class="feedback-card">
+      <div id="feedbackIcon" class="feedback-icon">✅</div>
+      <div id="feedbackTitle" class="feedback-title">入庫成功</div>
+      <div id="feedbackDetail" class="feedback-detail"></div>
+    </div>
+  </div>
+
+  <!-- RECORDS & EXPORT MODAL -->
+  <div id="recordsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="modalTitle" class="modal-title">今日入庫紀錄 (<span id="modalRecordCount">0</span>)</h2>
+        <button type="button" id="closeHistoryBtn" class="close-modal-btn">關閉</button>
+      </div>
+
+      <div class="modal-toolbar">
+        <button type="button" id="clearAllBtn" class="clear-all-btn">清空全部</button>
+        <button type="button" id="exportCsvBtn" class="export-btn">匯出 Excel (CSV)</button>
+      </div>
+
+      <div id="recordsList" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'geg_inbound_records_v2';
+      const STAFF_LOCK_KEY = 'geg_inbound_locked_staff_v2';
+
+      let records = [];
+      let selectedUnitType = 'box';
+      let isStaffLocked = false;
+      let feedbackTimer = null;
+
+      // Scanner state
+      let html5QrScanner = null;
+      let nativeStream = null;
+      let nativeTrack = null;
+      let nativeRafId = null;
+      let nativeDetector = null;
+      let torchEnabled = false;
+      let isClosingScanner = false;
+      let activeScanTarget = null;
+
+      let clearAllArmed = false;
+      let clearAllTimer = null;
+
+      // DOM References
+      const form = document.getElementById('inboundForm');
+      const staffIdInput = document.getElementById('staffId');
+      const lockStaffBtn = document.getElementById('lockStaffBtn');
+      const boxNumberInput = document.getElementById('boxNumber');
+      const scanBoxBtn = document.getElementById('scanBoxBtn');
+      const btnTypeBox = document.getElementById('btnTypeBox');
+      const btnTypePallet = document.getElementById('btnTypePallet');
+      const palletQtyContainer = document.getElementById('palletQtyContainer');
+      const palletQtyInput = document.getElementById('palletQty');
+      const qtyMinusBtn = document.getElementById('qtyMinusBtn');
+      const qtyPlusBtn = document.getElementById('qtyPlusBtn');
+      const rfidTagInput = document.getElementById('rfidTag');
+      const scanRfidBtn = document.getElementById('scanRfidBtn');
+      const storageLocationInput = document.getElementById('storageLocation');
+      const todayBoxCountEl = document.getElementById('todayBoxCount');
+
+      const scannerModal = document.getElementById('scannerModal');
+      const scannerEngineLabel = document.getElementById('scannerEngineLabel');
+      const nativeVideo = document.getElementById('nativeVideo');
+      const qrReaderEl = document.getElementById('qrReader');
+      const reticleGuide = document.getElementById('reticleGuide');
+      const torchCameraBtn = document.getElementById('torchCameraBtn');
+      const closeCameraBtn = document.getElementById('closeCameraBtn');
+
+      const feedbackOverlay = document.getElementById('feedbackOverlay');
+      const feedbackCard = document.getElementById('feedbackCard');
+      const feedbackIcon = document.getElementById('feedbackIcon');
+      const feedbackTitle = document.getElementById('feedbackTitle');
+      const feedbackDetail = document.getElementById('feedbackDetail');
+
+      const recordsModal = document.getElementById('recordsModal');
+      const openHistoryBtn = document.getElementById('openHistoryBtn');
+      const closeHistoryBtn = document.getElementById('closeHistoryBtn');
+      const recordsList = document.getElementById('recordsList');
+      const modalRecordCount = document.getElementById('modalRecordCount');
+      const clearAllBtn = document.getElementById('clearAllBtn');
+      const exportCsvBtn = document.getElementById('exportCsvBtn');
+
+      function triggerFeedback(type) {
+        if (navigator.vibrate) {
+          if (type === 'scan') navigator.vibrate(120);
+          else if (type === 'success') navigator.vibrate([120, 60, 180]);
+          else if (type === 'error') navigator.vibrate([240, 80, 240]);
+          else navigator.vibrate(50);
+        }
+
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          const ctx = new AudioContextClass();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          const now = ctx.currentTime;
+          if (type === 'scan') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1174.66, now);
+            gain.gain.setValueAtTime(0.32, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            osc.start(now);
+            osc.stop(now + 0.14);
+          } else if (type === 'success') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(880, now);
+            osc.frequency.setValueAtTime(1318.5, now + 0.12);
+            gain.gain.setValueAtTime(0.35, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+            osc.start(now);
+            osc.stop(now + 0.32);
+          } else if (type === 'error') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(200, now);
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            osc.start(now);
+            osc.stop(now + 0.3);
+          } else {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(980, now);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.1);
+          }
+        } catch (err) {}
+      }
+
+      function showOverlay(title, detail, isSuccess, durationMs = 1300) {
+        if (feedbackTimer) clearTimeout(feedbackTimer);
+
+        if (isSuccess) {
+          feedbackCard.className = 'feedback-card';
+          feedbackIcon.textContent = '✅';
+        } else {
+          feedbackCard.className = 'feedback-card error';
+          feedbackIcon.textContent = '⚠️';
+        }
+
+        feedbackTitle.textContent = title;
+        feedbackDetail.textContent = detail || '';
+        feedbackOverlay.classList.add('show');
+
+        feedbackTimer = setTimeout(() => {
+          feedbackOverlay.classList.remove('show');
+        }, durationMs);
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            records = Array.isArray(parsed) ? parsed.map(r => ({
+              ...r,
+              unitType: r.unitType === 'pallet' || r.unitType === '卡板' ? 'pallet' : 'box'
+            })) : [];
+          }
+
+          const lockedStaff = localStorage.getItem(STAFF_LOCK_KEY);
+          if (lockedStaff && lockedStaff.trim().length > 0) {
+            staffIdInput.value = lockedStaff.trim();
+            applyStaffLock(true);
+          }
+        } catch (e) {
+          records = [];
+        }
+        updateCounter();
+      }
+
+      function saveRecords() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        } catch (e) {}
+      }
+
+      function applyStaffLock(lock) {
+        isStaffLocked = lock;
+        const val = staffIdInput.value.trim();
+        if (lock) {
+          staffIdInput.readOnly = true;
+          lockStaffBtn.classList.add('locked');
+          lockStaffBtn.setAttribute('aria-pressed', 'true');
+          lockStaffBtn.textContent = '🔒 已鎖定';
+          if (val) {
+            localStorage.setItem(STAFF_LOCK_KEY, val);
+          } else {
+            localStorage.removeItem(STAFF_LOCK_KEY);
+          }
+        } else {
+          staffIdInput.readOnly = false;
+          lockStaffBtn.classList.remove('locked');
+          lockStaffBtn.setAttribute('aria-pressed', 'false');
+          lockStaffBtn.textContent = '🔓 鎖定編號';
+          localStorage.removeItem(STAFF_LOCK_KEY);
+        }
+      }
+
+      lockStaffBtn.addEventListener('click', function () {
+        applyStaffLock(!isStaffLocked);
+        triggerFeedback('tap');
+      });
+
+      function autoLockStaffOnDone() {
+        const val = staffIdInput.value.trim();
+        if (val && !isStaffLocked) {
+          applyStaffLock(true);
+        } else if (isStaffLocked) {
+          if (val) {
+            localStorage.setItem(STAFF_LOCK_KEY, val);
+          } else {
+            localStorage.removeItem(STAFF_LOCK_KEY);
+          }
+        }
+      }
+
+      staffIdInput.addEventListener('blur', autoLockStaffOnDone);
+      staffIdInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          autoLockStaffOnDone();
+          this.blur();
+        }
+      });
+
+      staffIdInput.addEventListener('input', function () {
+        if (isStaffLocked) {
+          const val = this.value.trim();
+          if (val) {
+            localStorage.setItem(STAFF_LOCK_KEY, val);
+          } else {
+            localStorage.removeItem(STAFF_LOCK_KEY);
+          }
+        }
+      });
+
+      function setUnitType(type) {
+        selectedUnitType = type === 'pallet' ? 'pallet' : 'box';
+
+        if (selectedUnitType === 'pallet') {
+          btnTypeBox.className = 'unit-btn';
+          btnTypeBox.setAttribute('aria-pressed', 'false');
+          btnTypePallet.className = 'unit-btn active-pallet';
+          btnTypePallet.setAttribute('aria-pressed', 'true');
+          palletQtyContainer.classList.add('visible');
+          palletQtyInput.required = true;
+          if (!palletQtyInput.value) {
+            palletQtyInput.value = '1';
+          }
+        } else {
+          btnTypeBox.className = 'unit-btn active-box';
+          btnTypeBox.setAttribute('aria-pressed', 'true');
+          btnTypePallet.className = 'unit-btn';
+          btnTypePallet.setAttribute('aria-pressed', 'false');
+          palletQtyContainer.classList.remove('visible');
+          palletQtyInput.required = false;
+          palletQtyInput.value = '';
+        }
+        triggerFeedback('tap');
+      }
+
+      btnTypeBox.addEventListener('click', () => setUnitType('box'));
+      btnTypePallet.addEventListener('click', () => setUnitType('pallet'));
+
+      palletQtyInput.addEventListener('input', function () {
+        this.value = this.value.replace(/[^0-9]/g, '');
+      });
+
+      qtyMinusBtn.addEventListener('click', function () {
+        const current = parseInt(palletQtyInput.value, 10) || 1;
+        palletQtyInput.value = Math.max(1, current - 1);
+        triggerFeedback('tap');
+      });
+
+      qtyPlusBtn.addEventListener('click', function () {
+        const current = parseInt(palletQtyInput.value, 10) || 0;
+        palletQtyInput.value = Math.max(1, current + 1);
+        triggerFeedback('tap');
+      });
+
+      function setTorchUI(on) {
+        torchEnabled = on;
+        torchCameraBtn.classList.toggle('on', on);
+        torchCameraBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        torchCameraBtn.textContent = on ? '🔦 已開燈' : '🔦 補光燈';
+      }
+
+      async function toggleTorch() {
+        const nextState = !torchEnabled;
+        try {
+          if (nativeTrack && typeof nativeTrack.applyConstraints === 'function') {
+            await nativeTrack.applyConstraints({ advanced: [{ torch: nextState }] });
+            setTorchUI(nextState);
+            triggerFeedback('tap');
+            return;
+          }
+          if (html5QrScanner && typeof html5QrScanner.getRunningTrackCapabilities === 'function') {
+            const caps = html5QrScanner.getRunningTrackCapabilities();
+            if (caps && caps.torch) {
+              await html5QrScanner.applyVideoConstraints({ advanced: [{ torch: nextState }] });
+              setTorchUI(nextState);
+              triggerFeedback('tap');
+              return;
+            }
+          }
+          showOverlay('此裝置不支援補光燈', '', false, 900);
+        } catch (e) {
+          showOverlay('無法切換補光燈', '', false, 900);
+        }
+      }
+
+      torchCameraBtn.addEventListener('click', toggleTorch);
+
+      function handleDecodedValue(decodedText) {
+        if (isClosingScanner) return;
+        const cleaned = String(decodedText || '').trim().toUpperCase();
+        if (!cleaned || !activeScanTarget) return;
+        isClosingScanner = true;
+        activeScanTarget.value = cleaned;
+        triggerFeedback('scan');
+        closeScanner();
+      }
+
+      async function closeScanner() {
+        isClosingScanner = true;
+        scannerModal.classList.remove('open');
+        activeScanTarget = null;
+        setTorchUI(false);
+
+        if (nativeRafId) {
+          cancelAnimationFrame(nativeRafId);
+          nativeRafId = null;
+        }
+
+        if (nativeStream) {
+          try {
+            nativeStream.getTracks().forEach(t => t.stop());
+          } catch (e) {}
+          nativeStream = null;
+          nativeTrack = null;
+        }
+        nativeVideo.srcObject = null;
+        nativeVideo.style.display = 'none';
+
+        if (html5QrScanner) {
+          try {
+            if (html5QrScanner.isScanning) {
+              await html5QrScanner.stop();
+            }
+            await html5QrScanner.clear();
+          } catch (e) {}
+          html5QrScanner = null;
+        }
+        qrReaderEl.innerHTML = '';
+        qrReaderEl.style.display = 'none';
+        isClosingScanner = false;
+      }
+
+      async function tryNativeBarcodeDetector() {
+        if (!('BarcodeDetector' in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          return false;
+        }
+
+        const desiredFormats = ['code_128', 'code_39', 'code_93', 'ean_13', 'upc_a', 'qr_code'];
+        let supportedFormats = desiredFormats;
+        if (typeof BarcodeDetector.getSupportedFormats === 'function') {
+          const avail = await BarcodeDetector.getSupportedFormats();
+          supportedFormats = desiredFormats.filter(f => avail.includes(f));
+          if (!supportedFormats.length) return false;
+        }
+
+        nativeDetector = new BarcodeDetector({ formats: supportedFormats });
+
+        const constraints = {
+          audio: false,
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1920, min: 1280 },
+            height: { ideal: 1080, min: 720 },
+            focusMode: { ideal: 'continuous' }
+          }
+        };
+
+        try {
+          nativeStream = await navigator.mediaDevices.getUserMedia(constraints);
+        } catch (e) {
+          nativeStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { facingMode: 'environment' }
+          });
+        }
+
+        nativeTrack = nativeStream.getVideoTracks()[0] || null;
+        if (nativeTrack && typeof nativeTrack.applyConstraints === 'function') {
+          try {
+            await nativeTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+          } catch (e) {}
+        }
+
+        nativeVideo.srcObject = nativeStream;
+        nativeVideo.style.display = 'block';
+        reticleGuide.style.display = 'block';
+        qrReaderEl.style.display = 'none';
+        scannerEngineLabel.textContent = '硬體加速掃描中 · 橫向對準長條碼';
+
+        await nativeVideo.play();
+
+        let busy = false;
+        const scanLoop = async () => {
+          if (isClosingScanner || !scannerModal.classList.contains('open')) return;
+          if (!busy && nativeVideo.readyState >= 2) {
+            busy = true;
+            try {
+              const codes = await nativeDetector.detect(nativeVideo);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                handleDecodedValue(codes[0].rawValue);
+                return;
+              }
+            } catch (e) {}
+            busy = false;
+          }
+          nativeRafId = requestAnimationFrame(scanLoop);
+        };
+        nativeRafId = requestAnimationFrame(scanLoop);
+        return true;
+      }
+
+      async function startHtml5QrcodeFallback() {
+        nativeVideo.style.display = 'none';
+        reticleGuide.style.display = 'none';
+        qrReaderEl.style.display = 'block';
+        qrReaderEl.innerHTML = '';
+        scannerEngineLabel.textContent = '寬幅條碼引擎 · 橫向對準框線';
+
+        if (typeof Html5Qrcode === 'undefined') {
+          qrReaderEl.innerHTML = '<div class="scanner-error-box">相機元件載入失敗，請手動輸入</div>';
+          return;
+        }
+
+        const formatsToSupport = [
+          Html5QrcodeSupportedFormats.CODE_128,
+          Html5QrcodeSupportedFormats.CODE_39,
+          Html5QrcodeSupportedFormats.QR_CODE,
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.UPC_A
+        ];
+
+        html5QrScanner = new Html5Qrcode('qrReader', {
+          formatsToSupport: formatsToSupport,
+          useBarCodeDetectorIfSupported: true,
+          verbose: false
+        });
+
+        await html5QrScanner.start(
+          { facingMode: 'environment' },
+          {
+            fps: 18,
+            qrbox: (viewfinderWidth, viewfinderHeight) => {
+              const w = Math.floor(viewfinderWidth * 0.92);
+              const h = Math.max(110, Math.floor(viewfinderHeight * 0.42));
+              return { width: w, height: h };
+            },
+            videoConstraints: {
+              facingMode: 'environment',
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            }
+          },
+          (decodedText) => handleDecodedValue(decodedText),
+          () => {}
+        );
+      }
+
+      async function openScanner(targetInputEl) {
+        await closeScanner();
+        isClosingScanner = false;
+        activeScanTarget = targetInputEl;
+        setTorchUI(false);
+        scannerModal.classList.add('open');
+        triggerFeedback('tap');
+
+        try {
+          const usedNative = await tryNativeBarcodeDetector();
+          if (usedNative) return;
+        } catch (e) {
+          if (nativeStream) {
+            try { nativeStream.getTracks().forEach(t => t.stop()); } catch (err) {}
+            nativeStream = null;
+            nativeTrack = null;
+          }
+        }
+
+        try {
+          await startHtml5QrcodeFallback();
+        } catch (err) {
+          reticleGuide.style.display = 'none';
+          qrReaderEl.style.display = 'block';
+          qrReaderEl.innerHTML = '<div class="scanner-error-box">無法啟動相機，請檢查權限或手動輸入</div>';
+        }
+      }
+
+      scanBoxBtn.addEventListener('click', () => openScanner(boxNumberInput));
+      scanRfidBtn.addEventListener('click', () => openScanner(rfidTagInput));
+      closeCameraBtn.addEventListener('click', () => {
+        triggerFeedback('tap');
+        closeScanner();
+      });
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        const staffId = staffIdInput.value.trim();
+        const boxNumber = boxNumberInput.value.trim().toUpperCase();
+        const rfidTag = rfidTagInput.value.trim().toUpperCase();
+        const storageLocation = storageLocationInput.value.trim().toUpperCase();
+
+        if (!staffId) {
+          triggerFeedback('error');
+          showOverlay('請填寫員工編號', '', false, 1300);
+          staffIdInput.focus();
+          return;
+        }
+
+        if (!boxNumber) {
+          triggerFeedback('error');
+          showOverlay('請填寫舊箱號', '', false, 1300);
+          boxNumberInput.focus();
+          return;
+        }
+
+        let boxQty = 1;
+        if (selectedUnitType === 'pallet') {
+          const parsedQty = parseInt(palletQtyInput.value.trim(), 10);
+          if (isNaN(parsedQty) || parsedQty < 1) {
+            triggerFeedback('error');
+            showOverlay('請填寫卡板總箱數', '需大於或等於 1', false, 1300);
+            palletQtyInput.focus();
+            return;
+          }
+          boxQty = parsedQty;
+        }
+
+        if (!rfidTag) {
+          triggerFeedback('error');
+          showOverlay('請填寫新 RFID 標籤', '', false, 1300);
+          rfidTagInput.focus();
+          return;
+        }
+
+        if (!storageLocation) {
+          triggerFeedback('error');
+          showOverlay('請填寫存放位置', '', false, 1300);
+          storageLocationInput.focus();
+          return;
+        }
+
+        if (staffId && !isStaffLocked) {
+          applyStaffLock(true);
+        }
+
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const hh = String(now.getHours()).padStart(2, '0');
+        const min = String(now.getMinutes()).padStart(2, '0');
+        const sec = String(now.getSeconds()).padStart(2, '0');
+
+        const newRecord = {
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+          timestamp: `${yyyy}-${mm}-${dd} ${hh}:${min}:${sec}`,
+          timeShort: `${hh}:${min}`,
+          staffId: staffId,
+          boxNumber: boxNumber,
+          unitType: selectedUnitType,
+          boxQty: boxQty,
+          rfidTag: rfidTag,
+          storageLocation: storageLocation
+        };
+
+        records.unshift(newRecord);
+        saveRecords();
+        updateCounter();
+
+        triggerFeedback('success');
+        showOverlay('入庫成功', `${newRecord.boxNumber} ➔ ${newRecord.rfidTag}`, true, 1300);
+
+        if (!isStaffLocked) {
+          staffIdInput.value = '';
+        }
+        boxNumberInput.value = '';
+        rfidTagInput.value = '';
+        storageLocationInput.value = '';
+        palletQtyInput.value = '';
+        setUnitType('box');
+      });
+
+      function updateCounter() {
+        const totalBoxes = records.reduce((acc, item) => acc + (Number(item.boxQty) || 1), 0);
+        todayBoxCountEl.textContent = totalBoxes;
+        modalRecordCount.textContent = records.length;
+      }
+
+      function escapeHtml(text) {
+        return String(text)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderRecordsModal() {
+        updateCounter();
+        resetClearAllButton();
+
+        if (records.length === 0) {
+          recordsList.innerHTML = '<div class="empty-state">暫無入庫紀錄</div>';
+          return;
+        }
+
+        recordsList.innerHTML = records.map(item => {
+          const unitLabel = item.unitType === 'pallet' ? '卡板' : '單箱';
+          return `
+            <div class="record-card">
+              <div class="record-row-main">
+                ${escapeHtml(item.boxNumber)} ➔ <span class="record-rfid">${escapeHtml(item.rfidTag)}</span>
+              </div>
+              <div class="record-row-sub">
+                存放位置: ${escapeHtml(item.storageLocation)} ｜ ${escapeHtml(unitLabel)} (${item.boxQty} 箱)
+              </div>
+              <div class="record-row-meta">
+                <span>${escapeHtml(item.timeShort)} ｜ 員工: ${escapeHtml(item.staffId)}</span>
+                <button type="button" class="item-del-btn" data-id="${item.id}">刪除</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      openHistoryBtn.addEventListener('click', function () {
+        renderRecordsModal();
+        recordsModal.classList.add('open');
+        triggerFeedback('tap');
+      });
+
+      closeHistoryBtn.addEventListener('click', function () {
+        recordsModal.classList.remove('open');
+        resetClearAllButton();
+        triggerFeedback('tap');
+      });
+
+      recordsList.addEventListener('click', function (e) {
+        const btn = e.target.closest('.item-del-btn');
+        if (!btn) return;
+        const targetId = btn.getAttribute('data-id');
+        records = records.filter(r => r.id !== targetId);
+        saveRecords();
+        renderRecordsModal();
+        triggerFeedback('tap');
+      });
+
+      function resetClearAllButton() {
+        clearAllArmed = false;
+        if (clearAllTimer) clearTimeout(clearAllTimer);
+        clearAllBtn.textContent = '清空全部';
+        clearAllBtn.style.backgroundColor = '#FEE2E2';
+        clearAllBtn.style.color = '#991B1B';
+      }
+
+      clearAllBtn.addEventListener('click', function () {
+        if (records.length === 0) {
+          triggerFeedback('error');
+          showOverlay('暫無紀錄可清', '', false);
+          return;
+        }
+
+        if (!clearAllArmed) {
+          clearAllArmed = true;
+          clearAllBtn.textContent = '再按確認清空';
+          clearAllBtn.style.backgroundColor = '#DC2626';
+          clearAllBtn.style.color = '#FFFFFF';
+          triggerFeedback('tap');
+          clearAllTimer = setTimeout(resetClearAllButton, 3000);
+        } else {
+          records = [];
+          saveRecords();
+          renderRecordsModal();
+          triggerFeedback('success');
+          showOverlay('已清空全部紀錄', '', true);
+        }
+      });
+
+      exportCsvBtn.addEventListener('click', function () {
+        if (records.length === 0) {
+          triggerFeedback('error');
+          showOverlay('暫無紀錄匯出', '', false);
+          return;
+        }
+
+        const headers = ['時間', '員工編號', '舊箱號', '包裝類型', '箱數', '新RFID標籤', '存放位置'];
+        const csvRows = records.map(r => {
+          const unitLabel = r.unitType === 'pallet' ? '卡板' : '單箱';
+          return [
+            `"${r.timestamp}"`,
+            `"${r.staffId.replace(/"/g, '""')}"`,
+            `"${r.boxNumber.replace(/"/g, '""')}"`,
+            `"${unitLabel}"`,
+            r.boxQty,
+            `"${r.rfidTag.replace(/"/g, '""')}"`,
+            `"${r.storageLocation.replace(/"/g, '""')}"`
+          ].join(',');
+        });
+        const csvContent = [headers.join(','), ...csvRows].join('\n');
+        const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const todayStr = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `GEG_檔案入庫_${todayStr}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        triggerFeedback('success');
+        showOverlay('匯出 CSV 成功', '', true);
+      });
+
+      window.addEventListener('DOMContentLoaded', loadState);
+    })();
+  </script>
+</body>
+</html>
