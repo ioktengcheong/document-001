@@ -424,13 +424,21 @@
 
     .scanner-title {
       margin: 0;
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 900;
       color: #FFFFFF;
       white-space: nowrap;
     }
 
+    .scanner-sub {
+      margin-top: 4px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #7DD3FC;
+    }
+
     .scanner-viewport-wrap {
+      position: relative;
       max-width: 480px;
       width: 100%;
       margin: auto;
@@ -438,14 +446,30 @@
       border-radius: 20px;
       overflow: hidden;
       background-color: #0F172A;
-      min-height: 280px;
+      min-height: 300px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    #qrReader {
+    #qrReader, #nativeVideo {
       width: 100%;
+      max-height: 58vh;
+      object-fit: cover;
+      display: block;
+    }
+
+    .reticle-guide {
+      position: absolute;
+      left: 5%;
+      right: 5%;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 34%;
+      border: 3px dashed #34D399;
+      border-radius: 12px;
+      pointer-events: none;
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.35);
     }
 
     .scanner-error-box {
@@ -460,6 +484,26 @@
       max-width: 480px;
       width: 100%;
       margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 10px;
+    }
+
+    .torch-camera-btn {
+      height: 74px;
+      border-radius: 16px;
+      border: 3px solid #FDE047;
+      background-color: #334155;
+      color: #FEF08A;
+      font-size: 22px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .torch-camera-btn.on {
+      background-color: #CA8A04;
+      color: #FFFFFF;
     }
 
     .close-camera-btn {
@@ -469,7 +513,7 @@
       border: 3px solid #FCA5A5;
       background-color: #DC2626;
       color: #FFFFFF;
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 900;
       cursor: pointer;
       white-space: nowrap;
@@ -842,12 +886,16 @@
   <!-- FULLSCREEN CAMERA SCANNER MODAL -->
   <div id="scannerModal" class="scanner-modal" role="dialog" aria-modal="true" aria-labelledby="scannerTitle">
     <div class="scanner-top">
-      <h2 id="scannerTitle" class="scanner-title">對準條碼或二維碼</h2>
+      <h2 id="scannerTitle" class="scanner-title">對準長條碼或二維碼</h2>
+      <div id="scannerEngineLabel" class="scanner-sub">橫向對準綠框，保持約 15–25cm 避開反光</div>
     </div>
     <div class="scanner-viewport-wrap">
-      <div id="qrReader"></div>
+      <video id="nativeVideo" playsinline autoplay muted style="display:none;"></video>
+      <div id="qrReader" style="display:none;"></div>
+      <div class="reticle-guide" aria-hidden="true"></div>
     </div>
     <div class="scanner-bottom">
+      <button type="button" id="torchCameraBtn" class="torch-camera-btn" aria-pressed="false">🔦 補光燈</button>
       <button type="button" id="closeCameraBtn" class="close-camera-btn">✕ 關閉相機</button>
     </div>
   </div>
@@ -887,8 +935,17 @@
       let selectedUnitType = 'box';
       let isStaffLocked = false;
       let feedbackTimer = null;
+
+      // Scanner state
       let html5QrScanner = null;
+      let nativeStream = null;
+      let nativeTrack = null;
+      let nativeRafId = null;
+      let nativeDetector = null;
+      let torchEnabled = false;
+      let isClosingScanner = false;
       let activeScanTarget = null;
+
       let clearAllArmed = false;
       let clearAllTimer = null;
 
@@ -910,7 +967,10 @@
       const todayBoxCountEl = document.getElementById('todayBoxCount');
 
       const scannerModal = document.getElementById('scannerModal');
+      const scannerEngineLabel = document.getElementById('scannerEngineLabel');
+      const nativeVideo = document.getElementById('nativeVideo');
       const qrReaderEl = document.getElementById('qrReader');
+      const torchCameraBtn = document.getElementById('torchCameraBtn');
       const closeCameraBtn = document.getElementById('closeCameraBtn');
 
       const feedbackOverlay = document.getElementById('feedbackOverlay');
@@ -1053,7 +1113,6 @@
         triggerFeedback('tap');
       });
 
-      // 輸入 Staff ID 後離開欄位（blur）或按 Enter，自動設為預設鎖定
       function autoLockStaffOnDone() {
         const val = staffIdInput.value.trim();
         if (val && !isStaffLocked) {
@@ -1129,9 +1188,70 @@
         triggerFeedback('tap');
       });
 
+      function setTorchUI(on) {
+        torchEnabled = on;
+        torchCameraBtn.classList.toggle('on', on);
+        torchCameraBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        torchCameraBtn.textContent = on ? '🔦 已開燈' : '🔦 補光燈';
+      }
+
+      async function toggleTorch() {
+        const nextState = !torchEnabled;
+        try {
+          if (nativeTrack && typeof nativeTrack.applyConstraints === 'function') {
+            await nativeTrack.applyConstraints({ advanced: [{ torch: nextState }] });
+            setTorchUI(nextState);
+            triggerFeedback('tap');
+            return;
+          }
+          if (html5QrScanner && typeof html5QrScanner.getRunningTrackCapabilities === 'function') {
+            const caps = html5QrScanner.getRunningTrackCapabilities();
+            if (caps && caps.torch) {
+              await html5QrScanner.applyVideoConstraints({ advanced: [{ torch: nextState }] });
+              setTorchUI(nextState);
+              triggerFeedback('tap');
+              return;
+            }
+          }
+          showOverlay('此裝置不支援補光燈', '', false, 900);
+        } catch (e) {
+          showOverlay('無法切換補光燈', '', false, 900);
+        }
+      }
+
+      torchCameraBtn.addEventListener('click', toggleTorch);
+
+      function handleDecodedValue(decodedText) {
+        if (isClosingScanner) return;
+        const cleaned = String(decodedText || '').trim().toUpperCase();
+        if (!cleaned || !activeScanTarget) return;
+        isClosingScanner = true;
+        activeScanTarget.value = cleaned;
+        triggerFeedback('scan');
+        closeScanner();
+      }
+
       async function closeScanner() {
+        isClosingScanner = true;
         scannerModal.classList.remove('open');
         activeScanTarget = null;
+        setTorchUI(false);
+
+        if (nativeRafId) {
+          cancelAnimationFrame(nativeRafId);
+          nativeRafId = null;
+        }
+
+        if (nativeStream) {
+          try {
+            nativeStream.getTracks().forEach(t => t.stop());
+          } catch (e) {}
+          nativeStream = null;
+          nativeTrack = null;
+        }
+        nativeVideo.srcObject = null;
+        nativeVideo.style.display = 'none';
+
         if (html5QrScanner) {
           try {
             if (html5QrScanner.isScanning) {
@@ -1141,51 +1261,150 @@
           } catch (e) {}
           html5QrScanner = null;
         }
+        qrReaderEl.innerHTML = '';
+        qrReaderEl.style.display = 'none';
+        isClosingScanner = false;
       }
 
-      async function openScanner(targetInputEl) {
-        activeScanTarget = targetInputEl;
+      async function tryNativeBarcodeDetector() {
+        if (!('BarcodeDetector' in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          return false;
+        }
+
+        const desiredFormats = ['code_128', 'code_39', 'code_93', 'ean_13', 'upc_a', 'qr_code'];
+        let supportedFormats = desiredFormats;
+        if (typeof BarcodeDetector.getSupportedFormats === 'function') {
+          const avail = await BarcodeDetector.getSupportedFormats();
+          supportedFormats = desiredFormats.filter(f => avail.includes(f));
+          if (!supportedFormats.length) return false;
+        }
+
+        nativeDetector = new BarcodeDetector({ formats: supportedFormats });
+
+        const constraints = {
+          audio: false,
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1920, min: 1280 },
+            height: { ideal: 1080, min: 720 },
+            focusMode: { ideal: 'continuous' }
+          }
+        };
+
+        try {
+          nativeStream = await navigator.mediaDevices.getUserMedia(constraints);
+        } catch (e) {
+          nativeStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { facingMode: 'environment' }
+          });
+        }
+
+        nativeTrack = nativeStream.getVideoTracks()[0] || null;
+        if (nativeTrack && typeof nativeTrack.applyConstraints === 'function') {
+          try {
+            await nativeTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+          } catch (e) {}
+        }
+
+        nativeVideo.srcObject = nativeStream;
+        nativeVideo.style.display = 'block';
+        qrReaderEl.style.display = 'none';
+        scannerEngineLabel.textContent = '硬體加速掃描中 · 橫向對準長條碼';
+
+        await nativeVideo.play();
+
+        let busy = false;
+        const scanLoop = async () => {
+          if (isClosingScanner || !scannerModal.classList.contains('open')) return;
+          if (!busy && nativeVideo.readyState >= 2) {
+            busy = true;
+            try {
+              const codes = await nativeDetector.detect(nativeVideo);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                handleDecodedValue(codes[0].rawValue);
+                return;
+              }
+            } catch (e) {}
+            busy = false;
+          }
+          nativeRafId = requestAnimationFrame(scanLoop);
+        };
+        nativeRafId = requestAnimationFrame(scanLoop);
+        return true;
+      }
+
+      async function startHtml5QrcodeFallback() {
+        nativeVideo.style.display = 'none';
+        qrReaderEl.style.display = 'block';
         qrReaderEl.innerHTML = '';
-        scannerModal.classList.add('open');
-        triggerFeedback('tap');
+        scannerEngineLabel.textContent = '寬幅條碼引擎 · 橫向對準綠框';
 
         if (typeof Html5Qrcode === 'undefined') {
           qrReaderEl.innerHTML = '<div class="scanner-error-box">相機元件載入失敗，請手動輸入</div>';
           return;
         }
 
+        const formatsToSupport = [
+          Html5QrcodeSupportedFormats.CODE_128,
+          Html5QrcodeSupportedFormats.CODE_39,
+          Html5QrcodeSupportedFormats.QR_CODE,
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.UPC_A
+        ];
+
+        html5QrScanner = new Html5Qrcode('qrReader', {
+          formatsToSupport: formatsToSupport,
+          useBarCodeDetectorIfSupported: true,
+          verbose: false
+        });
+
+        await html5QrScanner.start(
+          {
+            facingMode: 'environment',
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          {
+            fps: 18,
+            qrbox: (viewfinderWidth, viewfinderHeight) => {
+              const w = Math.floor(viewfinderWidth * 0.92);
+              const h = Math.max(110, Math.floor(viewfinderHeight * 0.42));
+              return { width: w, height: h };
+            },
+            experimentalFeatures: {
+              useBarCodeDetectorIfSupported: true
+            }
+          },
+          (decodedText) => handleDecodedValue(decodedText),
+          () => {}
+        );
+      }
+
+      async function openScanner(targetInputEl) {
+        await closeScanner();
+        isClosingScanner = false;
+        activeScanTarget = targetInputEl;
+        setTorchUI(false);
+        scannerModal.classList.add('open');
+        triggerFeedback('tap');
+
         try {
-          const formatsToSupport = [
-            Html5QrcodeSupportedFormats.QR_CODE,
-            Html5QrcodeSupportedFormats.CODE_128,
-            Html5QrcodeSupportedFormats.CODE_39,
-            Html5QrcodeSupportedFormats.EAN_13,
-            Html5QrcodeSupportedFormats.UPC_A
-          ];
+          const usedNative = await tryNativeBarcodeDetector();
+          if (usedNative) return;
+        } catch (e) {
+          // Clean up partial native stream before fallback
+          if (nativeStream) {
+            try { nativeStream.getTracks().forEach(t => t.stop()); } catch (err) {}
+            nativeStream = null;
+            nativeTrack = null;
+          }
+        }
 
-          html5QrScanner = new Html5Qrcode('qrReader', {
-            formatsToSupport: formatsToSupport,
-            verbose: false
-          });
-
-          await html5QrScanner.start(
-            { facingMode: 'environment' },
-            {
-              fps: 12,
-              qrbox: { width: 250, height: 180 },
-              aspectRatio: 1.333334
-            },
-            (decodedText) => {
-              const cleaned = String(decodedText || '').trim().toUpperCase();
-              if (cleaned && activeScanTarget) {
-                activeScanTarget.value = cleaned;
-                triggerFeedback('scan');
-                closeScanner();
-              }
-            },
-            () => {}
-          );
+        try {
+          await startHtml5QrcodeFallback();
         } catch (err) {
+          qrReaderEl.style.display = 'block';
           qrReaderEl.innerHTML = '<div class="scanner-error-box">無法啟動相機，請檢查權限或手動輸入</div>';
         }
       }
@@ -1205,7 +1424,6 @@
         const rfidTag = rfidTagInput.value.trim().toUpperCase();
         const storageLocation = storageLocationInput.value.trim().toUpperCase();
 
-        // 若有輸入 staffId 且尚未鎖定，提交時自動設為預設鎖定
         if (staffId && !isStaffLocked) {
           applyStaffLock(true);
         }
@@ -1243,7 +1461,6 @@
         triggerFeedback('success');
         showOverlay('入庫成功', `${newRecord.boxNumber} ➔ ${newRecord.rfidTag}`, true, 1300);
 
-        // 保留已鎖定的員工編號，其餘欄位清空
         if (!isStaffLocked) {
           staffIdInput.value = '';
         }
